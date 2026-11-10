@@ -6,17 +6,16 @@ import { defineConfig } from "vite-plus";
 export default defineConfig(() => {
   return {
     plugins: [
-      cloudflare({
-        viteEnvironment: { name: "ssr" },
-        configPath: '../../wrangler.jsonc',
-      })
-      , tailwindcss(), reactRouter()],
+      cloudflare({ viteEnvironment: { name: "ssr" } }),
+      tailwindcss(),
+      reactRouter(),
+    ],
     resolve: {
       tsconfigPaths: true,
     },
     server: {
       watch: {
-        ignored: ["**/.wrangler/**"],
+        ignored: ["**/.wrangler/**", "**/.cloudflare/**"],
       },
     },
   };

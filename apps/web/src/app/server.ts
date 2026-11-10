@@ -1,8 +1,17 @@
 import { Hono, type ExecutionContext } from "hono";
-import { createRequestHandler } from "react-router";
+import {
+  createContext,
+  createRequestHandler,
+  RouterContextProvider,
+} from "react-router";
 
 import { createApp } from "../api/app";
+import type { WereadSyncWorkerEnv } from "@/api/sync-worker.ts";
 
+export const cloudflareContext = createContext<{
+  env: WereadSyncWorkerEnv;
+  ctx: ExecutionContext;
+}>();
 
 export const createRRApp = () => {
   const app = new Hono();
@@ -12,11 +21,14 @@ export const createRRApp = () => {
     () => import("virtual:react-router/server-build"),
     import.meta.env.MODE,
   );
-  app.all("*", (c) =>
-    requestHandler(c.req.raw, {
-      cloudflare: { env: c.env, ctx: c.executionCtx as ExecutionContext },
-    }),
-  );
+  app.all("*", (c) => {
+    const loadContext = new RouterContextProvider();
+    loadContext.set(cloudflareContext, {
+      env: c.env as WereadSyncWorkerEnv,
+      ctx: c.executionCtx as ExecutionContext,
+    });
+    return requestHandler(c.req.raw, loadContext);
+  });
 
   return app;
 };

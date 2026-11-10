@@ -29,6 +29,7 @@ dist-ssr
 
 # worker
 .wrangler
+.cloudflare
 wrangler.jsonc
 !example.wrangler.jsonc
 worker-configuration.d.ts
@@ -41,6 +42,7 @@ deno.jsonc
 .vercel
 .env
 .env*
+!.env.example
 build
 .react-router
 **/.react-router

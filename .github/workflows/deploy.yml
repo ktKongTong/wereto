@@ -1,0 +1,120 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Pull requests never touch real resources; the dry-run only needs
+      # syntactically valid IDs so the build output can be generated.
+      D1_DATABASE_ID: ${{ github.event_name == 'pull_request' && '00000000-0000-0000-0000-000000000000' || vars.D1_DATABASE_ID }}
+      KV_NAMESPACE_ID: ${{ github.event_name == 'pull_request' && '00000000000000000000000000000000' || vars.KV_NAMESPACE_ID }}
+      WORKER_NAME: ${{ vars.WORKER_NAME || 'wereto' }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'wereto' }}
+      WEREAD_SYNC_QUEUE_NAME: ${{ vars.WEREAD_SYNC_QUEUE_NAME || 'wereto-sync' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check
+        run: pnpm --filter @apps/web check
+
+      - name: Build
+        run: pnpm --filter @apps/web build
+
+      - name: Validate build output
+        run: pnpm --filter @apps/web exec cf deploy --prebuilt --mode production --dry-run
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: cf-build
+          path: apps/web/.cloudflare
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    name: Deploy production
+    if: github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      D1_DATABASE_ID: ${{ vars.D1_DATABASE_ID }}
+      KV_NAMESPACE_ID: ${{ vars.KV_NAMESPACE_ID }}
+      WORKER_NAME: ${{ vars.WORKER_NAME || 'wereto' }}
+      D1_DATABASE_NAME: ${{ vars.D1_DATABASE_NAME || 'wereto' }}
+      WEREAD_SYNC_QUEUE_NAME: ${{ vars.WEREAD_SYNC_QUEUE_NAME || 'wereto-sync' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Verify deployment variables
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID D1_DATABASE_ID KV_NAMESPACE_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not configured"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download build output
+        uses: actions/download-artifact@v4
+        with:
+          name: cf-build
+          path: apps/web/.cloudflare
+
+      - name: Apply D1 migrations
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm --filter @apps/web exec cf d1 migrations apply "$D1_DATABASE_ID" --dir drizzle/d1
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: pnpm --filter @apps/web exec cf deploy --prebuilt --mode production
