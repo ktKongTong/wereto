@@ -10,31 +10,31 @@ export const themeOptions: Array<{
 }> = [
   {
     value: "paper",
-    label: "Paper",
-    description: "低对比暖纸色，适合长时间阅读。",
-    swatches: ["oklch(0.96 0.018 82)", "oklch(0.23 0.018 78)", "oklch(0.62 0.12 64)"],
+    label: "白",
+    description: "微信读书的白色界面与阅读蓝，默认主题。",
+    swatches: ["#f5f6f8", "#212832", "#1b88ee"],
   },
   {
     value: "sepia",
-    label: "Sepia",
-    description: "更重的书页感，减少纯白刺激。",
-    swatches: ["oklch(0.91 0.035 78)", "oklch(0.25 0.03 68)", "oklch(0.55 0.13 52)"],
+    label: "纸",
+    description: "暖黄纸面与蓝色墨水，适合长时间阅读。",
+    swatches: ["#f6f0e2", "#2e2a22", "#0e6fcc"],
   },
   {
     value: "sage",
-    label: "Sage",
-    description: "偏冷的灰绿色，适合数据视图。",
-    swatches: ["oklch(0.92 0.025 145)", "oklch(0.22 0.025 155)", "oklch(0.55 0.12 155)"],
+    label: "护眼",
+    description: "浅绿护眼底色，蓝色作标记。",
+    swatches: ["#ebf1ec", "#1f2b24", "#1b88ee"],
   },
   {
     value: "ink",
-    label: "Ink",
-    description: "保留深色，但不再使用硬编码黑色。",
-    swatches: ["oklch(0.10 0.01 80)", "oklch(0.94 0.018 82)", "oklch(0.68 0.13 72)"],
+    label: "夜读",
+    description: "深色界面与浅蓝高亮，适合夜间。",
+    swatches: ["#14171c", "#e8edf3", "#4ea6ff"],
   },
 ];
 
-export const defaultTheme: ThemeName = "sage";
+export const defaultTheme: ThemeName = "paper";
 export const themeStorageKey = "weread-theme";
 
 type ThemeContextValue = {

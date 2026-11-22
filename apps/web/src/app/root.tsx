@@ -26,12 +26,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#f5f6f8" />
+        <meta name="description" content="从微信读书数据生成个人阅读年鉴与档案馆。" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-
-        <script
-          crossOrigin="anonymous"
-          src="//unpkg.com/react-scan/dist/auto.global.js"
-        ></script>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+        />
         <Meta />
         <Links />
       </head>
@@ -55,11 +58,15 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  const message = error instanceof Error ? error.message : "Unknown error";
+  const message = error instanceof Error ? error.message : "未知错误";
+
   return (
-    <main className="mx-auto max-w-5xl px-6 py-20">
-      <h1 className="text-4xl font-bold">页面加载失败</h1>
-      <p className="mt-4 text-[color:var(--muted)]">{message}</p>
+    <main className="page-container flex min-h-screen items-center py-20">
+      <div className="max-w-xl">
+        <span className="seal size-8 text-[15px]">读</span>
+        <h1 className="mt-6 font-display text-5xl font-light tracking-[-0.03em]">页面加载失败</h1>
+        <p className="mt-4 text-[15px] leading-7 text-muted-foreground">{message}</p>
+      </div>
     </main>
   );
 }
